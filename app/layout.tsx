@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import Script from "next/script";
 import { Montserrat } from "next/font/google";
 import { NavProgress } from "@/components/layout/nav-progress";
 import { ToastProvider } from "@/components/ui/toast";
@@ -32,7 +33,12 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   openGraph: { siteName: SITE_NAME, locale: "en_AU", type: "website" },
   twitter: { card: "summary_large_image" },
+  // Google Search Console ownership: renders <meta name="google-site-verification" ...> in <head>.
+  verification: { google: "sLjDZC23cUvQSHY_WKuOitNuKbmfQxL_7sYSGtqDYps" },
 };
+
+// Google Analytics 4 measurement ID.
+const GA_MEASUREMENT_ID = "G-G236L3E7KV";
 
 /**
  * Montserrat (variable, 400-800) is the only typeface (design v2). The
@@ -87,6 +93,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </CoverageData>
         </ToastProvider>
         </MotionProvider>
+        {/* Production only, so local dev/test traffic doesn't pollute analytics. */}
+        {process.env.NODE_ENV === "production" && (
+          <>
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`} strategy="afterInteractive" />
+            <Script id="ga4-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${GA_MEASUREMENT_ID}');`}
+            </Script>
+          </>
+        )}
       </body>
     </html>
   );
