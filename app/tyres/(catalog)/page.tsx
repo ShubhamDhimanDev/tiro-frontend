@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { catalogBackend } from "@/lib/catalog/backend";
+import { tyresCanonicalPath } from "@/lib/catalog/canonical";
+import { pageMetadata } from "@/lib/site/seo";
 import { brandListTag } from "@/lib/content/tags";
 import { getServiceZone } from "@/lib/location/cookies";
 import {
@@ -43,21 +45,23 @@ type RawSearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata({ searchParams }: { searchParams: RawSearchParams }): Promise<Metadata> {
   const values = normalizeSearchParams(await searchParams);
+  const path = tyresCanonicalPath(values);
   if (!isSearchRequest(values) && !isBrowseRequest(values)) {
-    return {
+    return pageMetadata({
       title: "Search tyres by size | Tiro Mobile Tyres",
-      description:
-        "Find the right tyre for your vehicle by width, profile, and rim diameter, including staggered fitments.",
-    };
+      description: "Find the right tyre for your vehicle by width, profile, and rim diameter, including staggered fitments.",
+      path,
+    });
   }
   const size = isBrowseRequest(values) ? browseTitle(values) : `${describeSearchSize(values)} tyres`;
-  return {
+  return pageMetadata({
     title: `${size} | Tiro Mobile Tyres`,
     description: `Compare ${size.toLowerCase()}, then set your location for price and stock. Fitted where you are.`,
-    // Filtered, sorted and per_page variants are duplicates of the base size
-    // page: keep them out of the index, but let crawlers follow the links.
-    ...(hasFilterParams(values) ? { robots: { index: false, follow: true } } : {}),
-  };
+    // Every variant names the one URL to index (see tyresCanonicalPath). Filtered, sorted and per_page
+    // variants are also kept out of the index, but crawlers still follow their links.
+    path,
+    noindex: hasFilterParams(values),
+  });
 }
 
 /** Title for a filter-only browse, from whatever the URL carries: "Bridgestone SUV tyres". Slugs are humanised, never trusted as text. */

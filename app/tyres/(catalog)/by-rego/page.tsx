@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import Link from "next/link";
 import { FinderNav } from "@/components/catalog/finder-nav";
 import { RegoPanel } from "@/components/home/hero-finder";
@@ -7,10 +8,11 @@ import { buttonClassName } from "@/components/ui/button";
 import { StatePanel } from "@/components/ui/state-panel";
 import { isRegoEnabled } from "@/lib/rego/flag";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Find tyres by number plate | Tiro Mobile Tyres",
   description: "Enter your number plate and state to see tyres that fit your vehicle.",
-};
+  path: "/tyres/by-rego",
+});
 
 /**
  * Find by number plate. The lookup is behind `NEXT_PUBLIC_FEATURE_REGO` (see

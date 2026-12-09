@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import Link from "next/link";
 import { catalogBackend } from "@/lib/catalog/backend";
 import { brandListTag } from "@/lib/content/tags";
@@ -7,10 +8,11 @@ import { BrandMark } from "@/components/catalog/brand-mark";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import type { BrandsResponse } from "@/lib/catalog/types";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Tyre brands | Tiro Mobile Tyres",
   description: "Browse tyres by brand.",
-};
+  path: "/brands",
+});
 
 // Not specified by the contract beyond "cacheable": see app/tyres/[slug]/page.tsx's revalidate comment for the same judgment call.
 export const revalidate = 3600;

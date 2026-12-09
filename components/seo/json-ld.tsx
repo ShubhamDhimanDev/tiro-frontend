@@ -8,6 +8,7 @@
  * `app/locations/[slug]/page.tsx`).
  */
 
+import { phoneToE164, SOCIAL_URLS } from "@/lib/site/config";
 import { absoluteUrl } from "@/lib/site/url";
 
 function JsonLd({ data }: { data: object }) {
@@ -120,8 +121,9 @@ export function LocalBusinessJsonLd({
         name,
         areaServed,
         url: absoluteUrl(url),
+        sameAs: SOCIAL_URLS,
         ...(description ? { description } : {}),
-        ...(telephone ? { telephone } : {}),
+        ...(telephone ? { telephone: phoneToE164(telephone) } : {}),
         ...(address
           ? { address: { "@type": "PostalAddress", addressLocality: address.locality, addressRegion: address.region, addressCountry: "AU" } }
           : {}),
@@ -171,7 +173,8 @@ export function OrganizationJsonLd({
         "@type": "Organization",
         name,
         url: absoluteUrl(url),
-        ...(telephone ? { telephone } : {}),
+        sameAs: SOCIAL_URLS,
+        ...(telephone ? { telephone: phoneToE164(telephone) } : {}),
         ...(aggregateRating
           ? {
               aggregateRating: {

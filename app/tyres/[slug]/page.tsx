@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { NOT_FOUND_METADATA } from "@/lib/site/seo";
+import { NOT_FOUND_METADATA, pageMetadata } from "@/lib/site/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { catalogBackend } from "@/lib/catalog/backend";
 import { reviewsBackend } from "@/lib/reviews/backend";
 import { reviewsTag } from "@/lib/reviews/tags";
 import { tyrePdpTag } from "@/lib/content/tags";
+import { productDescriptionParagraphs, productMetaDescription } from "@/lib/catalog/description";
 import { groupTyresByModel } from "@/lib/catalog/group-by-model";
 import { prepareResults } from "@/lib/catalog/extra-filters";
 import { fullTyreName, TYRE_CATEGORY_LABELS, TYRE_TYPE_LABELS } from "@/lib/catalog/labels";
@@ -102,10 +103,25 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const detail = await loadVariant(slug);
   if (!detail) return NOT_FOUND_METADATA;
 
-  const title = `${detail.tyre_model.brand.name} ${detail.tyre_model.name} ${detail.width}/${detail.profile} R${detail.rim_diameter} | Tiro Mobile Tyres`;
+  const { tyre_model: model } = detail;
+  const size = `${detail.width}/${detail.profile} R${detail.rim_diameter}`;
+  const productName = fullTyreName(model.brand.name, model.name);
+  return pageMetadata({
+    title: `${model.brand.name} ${model.name} ${size} | Tiro Mobile Tyres`,
+    description: productMetaDescription(model.description, descriptionSpec(detail, productName, size)),
+    path: `/tyres/${detail.slug}`,
+    image: model.images[0] ?? null,
+  });
+}
+
+/** The facts a specs-based description is built from, for tyres whose supplier text is empty. */
+function descriptionSpec(detail: TyreVariantDetail, productName: string, size: string) {
   return {
-    title,
-    description: detail.tyre_model.description ?? undefined,
+    productName,
+    size,
+    loadIndex: detail.load_index,
+    speedRating: detail.speed_rating,
+    runFlat: detail.tyre_model.run_flat,
   };
 }
 
@@ -154,6 +170,7 @@ export default async function TyreDetailPage({ params }: { params: Promise<{ slu
   const productName = fullTyreName(model.brand.name, model.name);
   const cartLabel = `${productName} ${size}`;
   const url = `/tyres/${detail.slug}`;
+  const descriptionParagraphs = productDescriptionParagraphs(model.description, descriptionSpec(detail, productName, size));
   const hasReviews = reviews !== null && reviews.meta.summary.total_count > 0 && reviews.data.length > 0;
 
   return (
@@ -172,7 +189,7 @@ export default async function TyreDetailPage({ params }: { params: Promise<{ slu
       <ProductJsonLd
         id={`${url}#product`}
         name={productName}
-        description={model.description ?? ""}
+        description={descriptionParagraphs.join(" ")}
         brand={model.brand.name}
         image={images}
         sku={detail.slug}
@@ -183,7 +200,7 @@ export default async function TyreDetailPage({ params }: { params: Promise<{ slu
         <PdpOfferJsonLd
           id={`${url}#product`}
           name={productName}
-          description={model.description ?? ""}
+          description={descriptionParagraphs.join(" ")}
           brand={model.brand.name}
           image={images}
           sku={detail.slug}
@@ -201,7 +218,7 @@ export default async function TyreDetailPage({ params }: { params: Promise<{ slu
         <div className="grid gap-6 md:grid-cols-2 md:gap-x-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)] lg:gap-x-12">
           {/* Photo. This is the LCP image on every PDP (eager, high priority). Two columns from 768px so tablets are not one very tall column. */}
           <div className="md:sticky md:top-20 md:self-start lg:top-24">
-            <PdpGallery images={images} alt={productName} />
+            <PdpGallery images={images} alt={`${productName} ${size} tyre`} />
           </div>
 
           <div className="flex min-w-0 flex-col gap-6">
@@ -244,7 +261,9 @@ export default async function TyreDetailPage({ params }: { params: Promise<{ slu
                   title: "Product summary",
                   content: (
                     <div className="flex flex-col gap-3">
-                      {model.description && <p>{model.description}</p>}
+                      {descriptionParagraphs.map((paragraph) => (
+                        <p key={paragraph}>{paragraph}</p>
+                      ))}
                       {model.warranty_text && (
                         <p>
                           <b className="text-black">Warranty:</b> {model.warranty_text}
