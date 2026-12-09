@@ -78,7 +78,7 @@ export function PdpGallery({ images, alt }: { images: string[]; alt: string }) {
               {t.slot ? (
                 <t.icon className="h-6 w-6" />
               ) : (
-                <TyreImage src={t.src} alt="" sizes="96px" className="h-full w-full" ratioClassName="h-full w-full" />
+                <TyreImage src={t.src} alt={`${alt}, photo ${i + 1}`} sizes="96px" className="h-full w-full" ratioClassName="h-full w-full" />
               )}
             </button>
           </li>

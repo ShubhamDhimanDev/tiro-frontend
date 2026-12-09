@@ -179,7 +179,7 @@ test.describe("SEO surface", () => {
     const sitemap = await request.get("/sitemap.xml");
     expect(sitemap.status()).toBe(200);
     const xml = await sitemap.text();
-    expect(xml).toContain("<urlset");
+    expect(xml).toContain("<sitemapindex");
     expect(xml).not.toMatch(/\/(account|cart|checkout|booking)</);
   });
 

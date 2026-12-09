@@ -184,7 +184,7 @@ export function TyreModelCard({
           <div className={cx("relative", compact && "max-sm:m-3 max-sm:w-28 max-sm:shrink-0")}>
             <TyreImage
               src={model.images[0]}
-              alt=""
+              alt={`${activeLabel} tyre`}
               priority={priority}
               sizes={compact ? "(min-width: 1024px) 300px, (min-width: 576px) 45vw, 112px" : "(min-width: 1024px) 300px, (min-width: 576px) 45vw, 90vw"}
               ratioClassName={compact ? "aspect-square min-[576px]:aspect-[4/3]" : "aspect-[4/3]"}

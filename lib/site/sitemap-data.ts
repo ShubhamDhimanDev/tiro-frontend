@@ -8,27 +8,34 @@ import { loadOffers } from "@/lib/offers/load";
 import { SERVICE_CONTENT } from "@/lib/site/services";
 import { INFO_PAGES } from "@/lib/site/info-pages";
 
-export type SitemapEntry = { path: string; lastModified?: string; priority?: number; changeFrequency?: "daily" | "weekly" | "monthly" };
+/** `lastModified` is only set when the source knows it. Google ignores `priority` and `changefreq`, so they are not emitted. */
+export type SitemapEntry = { path: string; lastModified?: string };
+
+/**
+ * The sitemap is a sitemap index (`/sitemap.xml`) pointing at one child per section, each served at
+ * `/sitemap-{section}.xml`. Splitting by section keeps every file small and lets Search Console report
+ * coverage per kind of page.
+ */
+export const SITEMAP_SECTIONS = ["pages", "brands", "locations", "products"] as const;
+export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
 
 /** Indexable static routes. Account, cart, checkout, booking and order pages are deliberately absent. */
-export const STATIC_PATHS: SitemapEntry[] = [
-  { path: "/", priority: 1, changeFrequency: "daily" },
-  { path: "/tyres", priority: 0.9, changeFrequency: "daily" },
-  { path: "/tyres/type", priority: 0.6, changeFrequency: "weekly" },
-  { path: "/tyres/latest-releases", priority: 0.6, changeFrequency: "weekly" },
-  { path: "/brands", priority: 0.8, changeFrequency: "weekly" },
-  { path: "/deals", priority: 0.8, changeFrequency: "daily" },
-  { path: "/locations", priority: 0.9, changeFrequency: "weekly" },
-  { path: "/services", priority: 0.7, changeFrequency: "monthly" },
-  { path: "/fleet", priority: 0.6, changeFrequency: "monthly" },
-  { path: "/contact", priority: 0.6, changeFrequency: "monthly" },
-  { path: "/blog", priority: 0.6, changeFrequency: "weekly" },
-  { path: "/guides", priority: 0.6, changeFrequency: "weekly" },
-  { path: "/faq", priority: 0.6, changeFrequency: "monthly" },
-  { path: "/help", priority: 0.5, changeFrequency: "monthly" },
-  { path: "/reviews", priority: 0.5, changeFrequency: "daily" },
-  ...Object.values(INFO_PAGES).map(({ path }) => ({ path, priority: 0.5, changeFrequency: "monthly" as const })),
-  ...SERVICE_CONTENT.filter((s) => s.slug !== "fleet").map((s) => ({ path: `/services/${s.slug}`, priority: 0.6, changeFrequency: "monthly" as const })),
+const STATIC_PAGE_PATHS: string[] = [
+  "/",
+  "/tyres",
+  "/tyres/type",
+  "/tyres/latest-releases",
+  "/services",
+  "/fleet",
+  "/deals",
+  "/contact",
+  "/blog",
+  "/guides",
+  "/faq",
+  "/help",
+  "/reviews",
+  ...Object.values(INFO_PAGES).map(({ path }) => path),
+  ...SERVICE_CONTENT.filter((s) => s.slug !== "fleet").map((s) => `/services/${s.slug}`),
 ];
 
 async function contentEntries(type: ContentPageType, prefix: string): Promise<SitemapEntry[]> {
@@ -39,7 +46,6 @@ async function contentEntries(type: ContentPageType, prefix: string): Promise<Si
   return ((result.body as ContentPagesResponse).data as ContentPageSummary[]).map((p) => ({
     path: `${prefix}/${p.slug}`,
     lastModified: p.updated_at ?? p.published_at ?? undefined,
-    priority: 0.5,
   }));
 }
 
@@ -52,7 +58,7 @@ async function tyreEntries(): Promise<SitemapEntry[]> {
     if (result.status !== 200) break;
     const body = result.body as Paginator<TyreListItem>;
     if (!Array.isArray(body.data)) break;
-    for (const t of body.data) out.push({ path: `/tyres/${t.slug}`, priority: 0.6, changeFrequency: "daily" });
+    for (const t of body.data) out.push({ path: `/tyres/${t.slug}` });
     if (!body.meta || page >= body.meta.last_page) break;
   }
   return out;
@@ -60,36 +66,51 @@ async function tyreEntries(): Promise<SitemapEntry[]> {
 
 async function brandEntries(): Promise<SitemapEntry[]> {
   const result = await catalogBackend.brands({ next: { revalidate: 3600, tags: [brandListTag()] } });
-  if (result.status !== 200) return [];
-  return ((result.body as BrandsResponse).data ?? []).map((b) => ({ path: `/brands/${b.slug}`, priority: 0.7, changeFrequency: "weekly" as const }));
+  const brands = result.status === 200 ? ((result.body as BrandsResponse).data ?? []) : [];
+  return [{ path: "/brands" }, ...brands.map((b) => ({ path: `/brands/${b.slug}` }))];
 }
 
 async function locationEntries(): Promise<SitemapEntry[]> {
   const tree = await loadLocationTree();
   // Suburb pages canonicalise to their city page, so they are not listed.
-  return tree.flatMap((s) => [
-    { path: `/locations/${s.slug}`, priority: 0.7, changeFrequency: "weekly" as const },
-    ...s.cities.map((c) => ({ path: cityHref(s.slug, c.slug), priority: 0.8, changeFrequency: "weekly" as const })),
-  ]);
+  return [
+    { path: "/locations" },
+    ...tree.flatMap((s) => [{ path: `/locations/${s.slug}` }, ...s.cities.map((c) => ({ path: cityHref(s.slug, c.slug) }))]),
+    ...(await contentEntries("location_page", "/locations")),
+  ];
 }
 
-async function offerEntries(): Promise<SitemapEntry[]> {
-  return (await loadOffers()).map((o) => ({ path: `/deals/${o.slug}`, priority: 0.6, changeFrequency: "daily" as const, lastModified: o.starts_at }));
-}
-
-/** Every indexable URL the API knows about. Each source fails soft to `[]`. */
-export async function collectSitemapEntries(): Promise<SitemapEntry[]> {
-  const parts = await Promise.all([
-    tyreEntries(),
-    brandEntries(),
-    locationEntries(),
-    offerEntries(),
+async function pageEntries(): Promise<SitemapEntry[]> {
+  const [offers, blog, guides, pages, promos] = await Promise.all([
+    loadOffers(),
     contentEntries("blog_post", "/blog"),
     contentEntries("guide", "/guides"),
     contentEntries("page", "/pages"),
     contentEntries("promo_landing", "/promotions"),
-    contentEntries("location_page", "/locations"),
   ]);
+  return [
+    ...STATIC_PAGE_PATHS.map((path) => ({ path })),
+    ...offers.map((o) => ({ path: `/deals/${o.slug}`, lastModified: o.starts_at })),
+    ...blog,
+    ...guides,
+    ...pages,
+    ...promos,
+  ];
+}
+
+const LOADERS: Record<SitemapSection, () => Promise<SitemapEntry[]>> = {
+  pages: pageEntries,
+  brands: brandEntries,
+  locations: locationEntries,
+  products: tyreEntries,
+};
+
+function dedupe(entries: SitemapEntry[]): SitemapEntry[] {
   const seen = new Set<string>();
-  return [...STATIC_PATHS, ...parts.flat()].filter((e) => (seen.has(e.path) ? false : (seen.add(e.path), true)));
+  return entries.filter((e) => (seen.has(e.path) ? false : (seen.add(e.path), true)));
+}
+
+/** Every indexable URL in one section. Each API source fails soft, so a section is never an error, at worst shorter. */
+export async function collectSitemapSection(section: SitemapSection): Promise<SitemapEntry[]> {
+  return dedupe(await LOADERS[section]());
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { NOT_FOUND_METADATA } from "@/lib/site/seo";
+import { NOT_FOUND_METADATA, pageMetadata } from "@/lib/site/seo";
 import { notFound } from "next/navigation";
 import { catalogBackend } from "@/lib/catalog/backend";
 import { BrowseListing } from "@/components/catalog/browse-listing";
@@ -27,10 +27,11 @@ export async function generateMetadata({ params }: { params: Promise<{ type: str
   const { type } = await params;
   if (!TYRE_TYPES.includes(type as TyreType)) return NOT_FOUND_METADATA;
   const label = TYRE_TYPE_LABELS[type as TyreType];
-  return {
+  return pageMetadata({
     title: `${label} tyres | Tiro Mobile Tyres`,
     description: `Browse ${label.toLowerCase()} tyres available for mobile fitting.`,
-  };
+    path: `/tyres/type/${type}`,
+  });
 }
 
 export default async function TyreTypePage({ params }: { params: Promise<{ type: string }> }) {

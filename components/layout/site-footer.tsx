@@ -2,10 +2,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { FooterColumns, type FooterColumn } from "@/components/layout/footer-columns";
 import { Logo } from "@/components/layout/logo";
-import { FacebookIcon, InstagramIcon, PhoneIcon, YoutubeIcon } from "@/components/ui/icons";
+import { FacebookIcon, InstagramIcon, PhoneIcon } from "@/components/ui/icons";
 import { flattenCities, loadLocationTree } from "@/lib/locations/helpers";
 import { TRUST_BADGES } from "@/lib/site/trust-badges";
-import { HOURS_LINE, PHONE_DISPLAY, PHONE_HREF, SITE_NAME } from "@/lib/site/config";
+import { HOURS_LINE, PHONE_DISPLAY, PHONE_HREF, SITE_NAME, SOCIAL_LINKS } from "@/lib/site/config";
+
+const SOCIAL_ICONS = { Facebook: FacebookIcon, Instagram: InstagramIcon };
 
 /**
  * Site footer (design v2): a black contact bar, then the dark (#242424)
@@ -163,22 +165,22 @@ export async function SiteFooter() {
               ))}
             </ul>
             <ul aria-label="Social media" className="flex gap-2">
-              {[
-                { label: "Facebook", Icon: FacebookIcon },
-                { label: "Instagram", Icon: InstagramIcon },
-                { label: "YouTube", Icon: YoutubeIcon },
-              ].map(({ label, Icon }) => (
-                <li key={label}>
-                  {/* TODO(client): real social profile URLs. */}
-                  <a
-                    href="#"
-                    aria-label={`${SITE_NAME} on ${label}`}
-                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white transition-colors duration-300 hover:border-gold hover:text-gold"
-                  >
-                    <Icon className="h-5 w-5" />
-                  </a>
-                </li>
-              ))}
+              {SOCIAL_LINKS.map(({ label, href }) => {
+                const Icon = SOCIAL_ICONS[label];
+                return (
+                  <li key={label}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${SITE_NAME} on ${label}`}
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 text-white transition-colors duration-300 hover:border-gold hover:text-gold"
+                    >
+                      <Icon className="h-5 w-5" />
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 

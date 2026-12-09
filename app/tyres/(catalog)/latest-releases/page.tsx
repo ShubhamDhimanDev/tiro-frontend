@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import { catalogBackend } from "@/lib/catalog/backend";
 import { BrowseListing } from "@/components/catalog/browse-listing";
 import { ListingUsps } from "@/components/catalog/listing-usps";
@@ -10,10 +11,11 @@ import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { LATEST_SEO_COPY } from "@/lib/catalog/copy";
 import type { Paginator, PopularSizesResponse, TyreListItem } from "@/lib/catalog/types";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Latest tyre releases | Tiro Mobile Tyres",
   description: "The newest tyre models available for mobile fitting.",
-};
+  path: "/tyres/latest-releases",
+});
 
 export const revalidate = 3600;
 

@@ -1,7 +1,11 @@
 import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/lib/site/url";
 
-/** Personalised and transactional routes are not for crawlers; the pages also carry `noindex`. */
+/**
+ * Personalised and transactional routes are not for crawlers; the pages also carry `noindex`.
+ * No `host` line: `Host:` is not a standard directive and search engines ignore it.
+ * `sitemap.xml` is a sitemap index (see `lib/site/sitemap-xml.ts`).
+ */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
@@ -12,6 +16,5 @@ export default function robots(): MetadataRoute.Robots {
       },
     ],
     sitemap: absoluteUrl("/sitemap.xml"),
-    host: absoluteUrl("/"),
   };
 }

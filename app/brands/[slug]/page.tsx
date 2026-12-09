@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { NOT_FOUND_METADATA } from "@/lib/site/seo";
+import { NOT_FOUND_METADATA, pageMetadata } from "@/lib/site/seo";
 import { notFound } from "next/navigation";
 import { catalogBackend } from "@/lib/catalog/backend";
 import { brandListTag, brandPageTag } from "@/lib/content/tags";
@@ -66,10 +66,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const brand = await loadBrand(slug);
   if (!brand) return NOT_FOUND_METADATA;
-  return {
+  return pageMetadata({
     title: `${brand.name} tyres | Tiro Mobile Tyres`,
     description: `Browse ${brand.name} tyres available for mobile fitting.`,
-  };
+    path: `/brands/${brand.slug}`,
+  });
 }
 
 export default async function BrandDetailPage({ params }: { params: Promise<{ slug: string }> }) {

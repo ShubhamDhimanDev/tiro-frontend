@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site/seo";
 import Link from "next/link";
 import { FinderNav } from "@/components/catalog/finder-nav";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
@@ -8,10 +9,11 @@ import { TYRE_TYPES } from "@/lib/catalog/types";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { isRegoEnabled } from "@/lib/rego/flag";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Find tyres by type | Tiro Mobile Tyres",
   description: "Highway, all-terrain, mud-terrain, performance and eco tyres, fitted at your place.",
-};
+  path: "/tyres/type",
+});
 
 export const revalidate = 3600;
 
