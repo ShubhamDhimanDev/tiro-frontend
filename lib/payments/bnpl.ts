@@ -1,17 +1,17 @@
 /**
  * Buy-now-pay-later messaging for the PDP. Providers shown are controlled by
  * `NEXT_PUBLIC_BNPL_PROVIDERS` (comma list of `afterpay`, `paypal`, `zip`),
- * defaulting to the two that checkout already supports (Stripe's Afterpay and
- * PayPal). Set it to an empty string to hide the block. Amounts are indicative
- * (total / 4, rounded up to the cent); eligibility limits are decided by the
- * provider at checkout.
+ * defaulting to Afterpay, which Stripe checkout offers. An order is paid through
+ * one gateway, so list `paypal` only when PayPal is the active one. Set it to
+ * an empty string to hide the block. Amounts are indicative (total / 4, rounded
+ * up to the cent); eligibility limits are decided by the provider at checkout.
  */
 export type BnplProvider = "afterpay" | "paypal" | "zip";
 
 const KNOWN: BnplProvider[] = ["afterpay", "paypal", "zip"];
 
 export function enabledBnplProviders(raw: string | undefined = process.env.NEXT_PUBLIC_BNPL_PROVIDERS): BnplProvider[] {
-  const source = raw === undefined ? "afterpay,paypal" : raw;
+  const source = raw === undefined ? "afterpay" : raw;
   return source
     .split(",")
     .map((p) => p.trim().toLowerCase())
