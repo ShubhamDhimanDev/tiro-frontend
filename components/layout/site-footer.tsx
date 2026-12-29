@@ -184,9 +184,22 @@ export async function SiteFooter() {
             </ul>
           </div>
 
-          <p className="text-sm text-footer-muted">
-            &copy; {year} {SITE_NAME}. All rights reserved.
-          </p>
+          <div className="flex flex-col text-sm text-footer-muted md:flex-row md:items-center md:justify-between">
+            <p>
+              &copy; {year} {SITE_NAME}. All rights reserved.
+            </p>
+            <p>
+              Made by{" "}
+              <a
+                href="https://pryonsolution.com/"
+                target="_blank"
+                rel="noopener"
+                className="inline-flex min-h-11 items-center font-semibold text-white transition-colors duration-300 hover:text-gold"
+              >
+                PryonSolutions
+              </a>
+            </p>
+          </div>
         </div>
       </footer>
     </>
